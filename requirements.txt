@@ -1,0 +1,6 @@
+osmnx
+simpleai
+scipy
+numpy
+geopy
+matplotlib
