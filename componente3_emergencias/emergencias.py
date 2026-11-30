@@ -1,100 +1,3 @@
-"""Servicio de emergencias para el grafo compartido del proyecto."""
-
-from dataclasses import dataclass
-from math import isfinite
-
-
-Punto = tuple[float, float]
-
-
-@dataclass(frozen=True)
-class CentroSalud:
-    nombre: str
-    lat: float
-    lon: float
-    tipo: str = "hospital"
-
-
-@dataclass(frozen=True)
-class Region:
-    centro: CentroSalud
-    sitio: Punto
-    poligono: tuple[Punto, ...]
-    vertice: int
-
-
-@dataclass(frozen=True)
-class ResultadoEmergencia:
-    centro: CentroSalud
-    origen: int
-    destino: int
-    ruta: tuple[int, ...]
-
-
-def _recortar(poligono, sitio, otro):
-    """Recorta el polígono por la mediatriz entre dos centros."""
-    dx = otro[0] - sitio[0]
-    dy = otro[1] - sitio[1]
-    mx = sitio[0] + dx / 2
-    my = sitio[1] + dy / 2
-
-    recorte = []
-    anterior = poligono[-1]
-    valor_anterior = dx * (anterior[0] - mx) + dy * (anterior[1] - my)
-    for actual in poligono:
-        valor_actual = dx * (actual[0] - mx) + dy * (actual[1] - my)
-
-        # Si el lado cruza la mediatriz, guardamos el punto de cruce.
-        cruza_mediatriz = (
-            valor_anterior < 0 < valor_actual or valor_actual < 0 < valor_anterior
-        )
-        if cruza_mediatriz:
-            proporcion = valor_anterior / (valor_anterior - valor_actual)
-            x = anterior[0] + proporcion * (actual[0] - anterior[0])
-            y = anterior[1] + proporcion * (actual[1] - anterior[1])
-            recorte.append((x, y))
-        if valor_actual <= 0:
-            recorte.append(actual)
-
-        anterior = actual
-        valor_anterior = valor_actual
-    return recorte
-
-
-def construir_celdas(sitios, limites):
-    """Empieza con el rectángulo del mapa y lo recorta para cada centro."""
-    oeste, sur, este, norte = limites
-    if oeste >= este or sur >= norte:
-        raise ValueError("Los límites del mapa deben encerrar un área.")
-    if len(set(sitios)) != len(sitios):
-        raise ValueError("Los sitios de Voronoi deben ser distintos.")
-
-    mapa = [(oeste, sur), (este, sur), (este, norte), (oeste, norte)]
-    celdas = []
-    for sitio in sitios:
-        celda = mapa
-        for otro in sitios:
-            if otro == sitio:
-                continue
-            celda = _recortar(celda, sitio, otro)
-            if not celda:
-                break
-        celdas.append(tuple(celda))
-    return celdas
-
-
-def _descargar_centros(poligono, crs_metrico):
-    import osmnx as ox
-
-    lugares = ox.features.features_from_polygon(
-        poligono, tags={"amenity": ["hospital", "clinic"]},
-    ).sort_index()
-    validos = lugares.geometry.notna() & ~lugares.geometry.is_empty
-    lugares = lugares.loc[validos]
-    # Algunos hospitales vienen como edificios completos. Tomamos un punto interior.
-    lugares_en_metros = lugares.to_crs(crs_metrico)
-    puntos = lugares_en_metros.geometry.representative_point().to_crs("EPSG:4326")
-    centros = []
     for indice, punto in puntos.items():
         if poligono.covers(punto):
             tipo = lugares.at[indice, "amenity"]
@@ -116,13 +19,13 @@ class ServicioEmergencias:
         self._vertice_mas_cercano = vertice_mas_cercano
         self._planear_ruta = planear_ruta
 
-        # Para calcular distancias, las coordenadas del mapa deben estar en metros.
         xs = []
         ys = []
         for _, datos in grafo.nodes(data=True):
             xs.append(datos["x"])
             ys.append(datos["y"])
         crs_grafo = CRS.from_user_input(grafo.graph["crs"])
+        # Voronoi usa distancias en el plano, así que trabajo en metros.
         usa_metros = crs_grafo.is_projected and all(
             eje.unit_conversion_factor == 1 for eje in crs_grafo.axis_info[:2]
         )
@@ -174,12 +77,12 @@ class ServicioEmergencias:
         oeste, sur, este, norte = self._limites
         if not (oeste <= x <= este and sur <= y <= norte):
             raise ValueError("La ubicación está fuera del área del mapa.")
-        # El centro más cercano define la región. En un empate queda el primero.
         region_elegida = self.regiones[0]
         menor_distancia = float("inf")
         for region in self.regiones:
             x_centro, y_centro = region.sitio
             distancia_cuadrada = (x - x_centro) ** 2 + (y - y_centro) ** 2
+            # Con <, si hay empate se queda el primer hospital.
             if distancia_cuadrada < menor_distancia:
                 menor_distancia = distancia_cuadrada
                 region_elegida = region
