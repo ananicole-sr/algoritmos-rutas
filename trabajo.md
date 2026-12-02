@@ -2,7 +2,7 @@
 
 > **Este archivo es la fuente única de verdad del proyecto.** Aquí está todo el contexto, los acuerdos, la división del trabajo y el avance de cada integrante. Si avanzas en algo, **actualízalo aquí**.
 
-**Última actualización:** 2026-12-01 · Nicole (Componente 1 terminado: experimento corrido y resultados en `resultados/`)
+**Última actualización:** 2026-12-01 · Lepe (Componente 2 terminado salvo el reporte: experimento corrido, A* elegido, `planear_ruta` lista)
 
 ---
 
@@ -106,7 +106,9 @@ Dada una ubicación, trazar la ruta al hospital más cercano. Un **diagrama de V
 | Proyección | `ox.project_graph` → UTM zona 14N (metros) |
 | Árbol KD | Implementación propia según la presentación *Árboles KD* (no se usa scipy) |
 | Medición de tiempos | `time.perf_counter()`, promediando repeticiones |
-| Algoritmo por defecto del planeador | **Pendiente** (lo decide Lepe con su evaluación) |
+| Algoritmos de búsqueda (C2) | Implementación propia según las presentaciones *Búsqueda de caminos en un grafo*, *El camino más corto en un grafo* y *Búsqueda no informada e informada* (no se usa SimpleAI). Peso de arista = `length` en metros; heurística = distancia en línea recta (haversine); tiempo límite por defecto 30 s |
+| Algoritmo por defecto del planeador | **A\*** (óptimo en las 15 parejas y 1.7–2.9× más rápido que UCS; ver notas del Componente 2) |
+| Rangos de distancia de las parejas (C2) | Distancia en **línea recta** entre los dos vértices; parejas al azar con semilla 2026 y con ruta posible |
 | Plan B si el grafo es muy pesado | Bajar `dist` a 3500 |
 | Plan B si hay demasiados hospitales | Usar solo `amenity=hospital` (sin `clinic`) |
 
@@ -120,7 +122,8 @@ Estas son las funciones que un componente le entrega a otro. **Si cambias una fi
 |---|---|---|---|---|
 | `cargar_grafo(proyectado=False)` | `comun/grafo.py` | `proyectado`: `False` → lat/lon, `True` → metros (UTM) | Grafo de OSMnx (`MultiDiGraph`) | ✅ Lista |
 | `vertice_mas_cercano(lat, lon)` | `componente1_kdtree/buscador.py` | Latitud y longitud | ID del vértice (`int`) | ✅ Lista |
-| `planear_ruta(origen, destino)` | `componente2_rutas/` (pendiente) | IDs de vértices | Lista de IDs de vértices de la ruta (o `None` si no hay ruta) | ⏳ Pendiente (Lepe) |
+| `planear_ruta(origen, destino)` | `componente2_rutas/planeador.py` | IDs de vértices | Lista de IDs de vértices de la ruta (o `None` si no hay ruta). Usa A* | ✅ Lista |
+| `planear_ruta_detallada(origen, destino, algoritmo=None)` | `componente2_rutas/planeador.py` | IDs de vértices y, opcional, otro algoritmo (`bfs`, `ucs`, ...) | `Resultado` con `.camino`, `.distancia_m`, `.nodos_expandidos`, `.tiempo_s`, `.estado` | ✅ Lista (útil para la interfaz) |
 | `ServicioEmergencias(grafo, vertice_mas_cercano, planear_ruta, centros=None)` | `componente3_emergencias/emergencias.py` | Grafo y las dos funciones de arriba | Objeto con `.regiones`, `.region_de(lat, lon)`, `.ruta_al_hospital(lat, lon)`, `.regiones_geojson()` | ✅ Código listo, falta probar con el mapa real |
 
 Ejemplo de uso (desde la raíz del repo):
@@ -171,21 +174,21 @@ Interfaz (puntos extra)
 ### 🔵 Lepe: Componente 2 (planeador de rutas)
 **Presentaciones de apoyo:** *Búsqueda de caminos en un grafo*, *El camino más corto en un grafo*, *Grafos*
 
-- [ ] Implementar BFS
-- [ ] Implementar DFS
-- [ ] Implementar UCS
-- [ ] Implementar IDDFS
-- [ ] Implementar búsqueda bidireccional
-- [ ] Implementar búsqueda de primero el mejor (greedy)
-- [ ] Implementar A* (heurística: distancia en línea recta)
-- [ ] Poner tiempo límite a cada búsqueda (DFS/IDDFS pueden tardar demasiado)
-- [ ] Seleccionar 5 parejas de vértices a menos de 1000 m
-- [ ] Seleccionar 5 parejas entre 1000 y 5000 m
-- [ ] Seleccionar 5 parejas a más de 5000 m
-- [ ] Correr los 7 algoritmos en las 15 parejas (tiempo, longitud de ruta, nodos expandidos) y guardar en `resultados/c2_...`
-- [ ] Hacer tablas y gráficas por rango de distancia
-- [ ] Elegir el algoritmo por defecto y justificarlo (anotarlo en [Decisiones tomadas](#-decisiones-tomadas))
-- [ ] Dejar lista `planear_ruta(origen, destino)` y documentarla en [Funciones compartidas](#-funciones-compartidas-contratos-entre-componentes)
+- [x] ~~Implementar BFS~~
+- [x] ~~Implementar DFS~~
+- [x] ~~Implementar UCS~~
+- [x] ~~Implementar IDDFS~~
+- [x] ~~Implementar búsqueda bidireccional~~
+- [x] ~~Implementar búsqueda de primero el mejor (greedy)~~
+- [x] ~~Implementar A* (heurística: distancia en línea recta)~~
+- [x] ~~Poner tiempo límite a cada búsqueda (DFS/IDDFS pueden tardar demasiado)~~
+- [x] ~~Seleccionar 5 parejas de vértices a menos de 1000 m~~
+- [x] ~~Seleccionar 5 parejas entre 1000 y 5000 m~~
+- [x] ~~Seleccionar 5 parejas a más de 5000 m~~
+- [x] ~~Correr los 7 algoritmos en las 15 parejas (tiempo, longitud de ruta, nodos expandidos) y guardar en `resultados/c2_...`~~
+- [x] ~~Hacer tablas y gráficas por rango de distancia~~
+- [x] ~~Elegir el algoritmo por defecto y justificarlo (anotarlo en [Decisiones tomadas](#-decisiones-tomadas))~~
+- [x] ~~Dejar lista `planear_ruta(origen, destino)` y documentarla en [Funciones compartidas](#-funciones-compartidas-contratos-entre-componentes)~~
 - [ ] Escribir en el reporte: "Resultados de la evaluación de algoritmos de búsqueda"
 
 ### 🟢 Tania: Componente 3 (emergencias), reporte final y video
@@ -230,13 +233,24 @@ Secciones de los tres                ──►  Tania arma el PDF
 │   ├── kdtree.py               # Árbol KD propio + búsqueda exhaustiva
 │   ├── buscador.py             # lat/lon → metros y vertice_mas_cercano()
 │   └── experimento.py          # 20 coordenadas: KD vs exhaustiva
-├── componente2_rutas/          # Lepe (pendiente)
+├── componente2_rutas/          # Lepe (terminado)
+│   ├── base.py                 # Grafo como listas de adyacencia, heurística, tiempo límite, Resultado
+│   ├── no_informados.py        # BFS, DFS, UCS, IDDFS, Bidireccional
+│   ├── informados.py           # Primero el mejor (greedy), A*
+│   ├── planeador.py            # planear_ruta() con A*
+│   └── experimento.py          # 15 parejas × 7 algoritmos
 ├── componente3_emergencias/    # Tania
 │   └── emergencias.py          # Hospitales, Voronoi y ruta al hospital
 ├── interfaz/                   # Nicole (pendiente)
 └── resultados/                 # CSV y PNG para el reporte (c1_, c2_, c3_)
     ├── c1_kdtree.csv           # Tabla del experimento del árbol KD
-    └── c1_kdtree_tiempos.png   # Gráfica KD vs exhaustiva
+    ├── c1_kdtree_tiempos.png   # Gráfica KD vs exhaustiva
+    ├── c2_parejas.csv          # Las 15 parejas de vértices
+    ├── c2_resultados.csv       # Una fila por pareja × algoritmo
+    ├── c2_resumen.csv          # Promedios por rango × algoritmo
+    ├── c2_tiempos.png          # Tiempo promedio
+    ├── c2_nodos_expandidos.png # Nodos expandidos promedio
+    └── c2_longitud_ruta.png    # Longitud de ruta vs la óptima
 ```
 
 ---
@@ -259,6 +273,8 @@ Todo se corre **desde la raíz del repo**:
 |---|---|
 | Descargar el grafo (solo si no existe `data/monterrey.graphml`) | `python comun/grafo.py` |
 | Experimento del árbol KD | `python -m componente1_kdtree.experimento` |
+| Experimento de los algoritmos de búsqueda (~3 min) | `python -m componente2_rutas.experimento` |
+| Prueba rápida de `planear_ruta` (Tec → Macroplaza) | `python -m componente2_rutas.planeador` |
 
 ---
 
@@ -296,3 +312,23 @@ Todo se corre **desde la raíz del repo**:
   | Distancia promedio de la coordenada a su vértice | ≈ 99 m |
 
 - **Interpretación para el reporte:** construir el árbol cuesta casi lo mismo que unas 35 búsquedas exhaustivas, así que se paga muy rápido cuando se hacen muchas consultas (como en la interfaz o el servicio de emergencias). La búsqueda exhaustiva tarda casi siempre lo mismo (~1 ms) porque siempre revisa los 7,883 vértices; con el árbol KD el tiempo varía según cuántas regiones vecinas haya que revisar. Los puntos más lentos con KD (Tec y Fundidora) caen dentro de áreas grandes sin calles (campus y parque), donde el vértice más cercano está lejos (200–440 m) y el árbol tiene que revisar más ramas. Con millones de vértices la diferencia sería todavía mayor: O(log n) contra O(n).
+
+### Componente 2 (Planeador de rutas)
+- **Grafo:** dirigido (se respetan los sentidos de las calles). Peso de cada arista = `length` en metros; si hay varias calles entre dos esquinas se usa la más corta. Se guarda como listas de adyacencia `{vértice: [(vecino, metros), ...]}`, como el `WeightedGraph` de clase.
+- **Implementación:** propia, siguiendo las presentaciones (`frontier`, `explored_set`, `parents`). BFS = cola FIFO; DFS = pila LIFO; UCS = cola de prioridad por costo acumulado (explorado al salir de la frontera); IDDFS = DFS limitada con límite 0, 1, 2, …; Bidireccional = dos BFS (hacia adelante desde el origen y hacia atrás desde el destino) que se detienen al cruzarse; Primero el mejor = prioridad h(n); A* = prioridad g(n) + h(n).
+- **Heurística:** distancia en línea recta (haversine). Es admisible porque ninguna calle es más corta que la línea recta, por eso A* es óptimo.
+- **Medición:** cada algoritmo se corrió 5 veces por pareja (promedio con `perf_counter`), tiempo límite de 30 s (ninguno lo alcanzó). "Nodos expandidos" = vértices sacados de la frontera para generar sus sucesores. Validación: UCS y A* coincidieron con la distancia mínima en todas las pruebas.
+- **Resultados oficiales** (computadora de Lepe, promedio de 5 parejas por rango, `resultados/c2_resumen.csv`):
+
+  | Algoritmo | Tiempo < 1 km | Tiempo 1–5 km | Tiempo > 5 km | Expandidos > 5 km | Rutas óptimas | Ruta vs óptima |
+  |---|---|---|---|---|---|---|
+  | BFS | 0.87 ms | 8.07 ms | 10.8 ms | 4,762 | 2/15 | 1.11–1.16× |
+  | DFS | 8.53 ms | 12.3 ms | 12.3 ms | 5,278 | 0/15 | 16–84× |
+  | UCS | 1.11 ms | 11.8 ms | 16.8 ms | 5,162 | **15/15** | 1× |
+  | IDDFS | 10.0 ms | 628 ms | 2,997 ms | 1,319,368 | 2/15 | 1.02–1.18× |
+  | Bidireccional | 0.30 ms | 1.57 ms | 5.28 ms | 2,391 | 2/15 | 1.11–1.17× |
+  | Primero el mejor | 0.22 ms | 0.53 ms | 0.81 ms | 130 | 1/15 | 1.07–1.31× |
+  | **A\*** | 0.65 ms | 4.04 ms | 8.94 ms | 1,472 | **15/15** | 1× |
+
+- **Interpretación para el reporte:** solo UCS y A* garantizan la ruta más corta en metros, y así fue en las 15 parejas. BFS, IDDFS y Bidireccional minimizan el número de calles, no los metros, por eso dan rutas 2–18 % más largas. DFS encuentra rutas absurdas (de 15 a 134 km, cuando la óptima mide de 0.6 a 8.2 km) porque se va al fondo sin importar la dirección. IDDFS da la misma ruta que BFS pero es el más lento (hasta ~3 s) porque repite la búsqueda completa en cada nivel. Primero el mejor es el más rápido porque va directo hacia el destino, pero no es óptimo (hasta 31 % más largo). **A\* combina lo mejor:** la ruta óptima de UCS, expandiendo de 3.5 a 4.6 veces menos nodos gracias a la heurística, por eso se eligió como algoritmo por defecto.
+
