@@ -2,7 +2,7 @@
 
 > **Este archivo es la fuente única de verdad del proyecto.** Aquí está todo el contexto, los acuerdos, la división del trabajo y el avance de cada integrante. Si avanzas en algo, **actualízalo aquí**.
 
-**Última actualización:** 2026-12-03 · Nicole (Componente 3 corrido con el mapa real: 41 centros de salud, resultados en `resultados/c3_*`. Los tres componentes ya funcionan conectados)
+**Última actualización:** 2026-12-04 · Nicole (Interfaz cambiada a un planeador estilo Google Maps: `interfaz/app.py` + `interfaz/logica.py`, falta probarla)
 
 ---
 
@@ -167,8 +167,9 @@ Componente 1
 - [ ] Escribir en el reporte: "Descripción de la aplicación" y "Resultados de la evaluación del árbol KD" (incluye explicar la proyección UTM)
 
 Interfaz (puntos extra)
-- [ ] Mapa donde se eligen origen y destino con clic y se traza la ruta (usa `planear_ruta` de Lepe)
-- [ ] Modo emergencias: elegir ubicación, mostrar regiones de Voronoi y ruta al hospital (usa `ServicioEmergencias` de Tania, `regiones_geojson()`)
+- [x] ~~Mapa donde se eligen origen y destino con clic y se traza la ruta, con menú para elegir cualquiera de los 7 algoritmos (muestra distancia, tiempo estimado, nodos expandidos y ms)~~
+- [x] ~~Botón "Ir al hospital más cercano" desde el origen (zona de Voronoi + A*) y casilla para mostrar las zonas de Voronoi y los centros de salud; avisa si otro centro queda más cerca por calle~~
+- [ ] Probar la interfaz en su computadora (`pip install -r requirements.txt` y `streamlit run interfaz/app.py`) y ajustar detalles
 - [ ] Que se vea bien (los 5 puntos dependen de impresionar al profe)
 
 ### 🔵 Lepe: Componente 2 (planeador de rutas)
@@ -243,7 +244,9 @@ Secciones de los tres                ──►  Tania arma el PDF
 ├── componente3_emergencias/    # Tania
 │   ├── emergencias.py          # Hospitales, Voronoi y ruta al hospital
 │   └── experimento.py          # Prueba con el mapa real: 15 ubicaciones, Voronoi vs. hospital más cercano por calle
-├── interfaz/                   # Nicole (pendiente)
+├── interfaz/                   # Nicole
+│   ├── app.py                  # Interfaz en Streamlit estilo Google Maps (origen, destino, algoritmo, hospital)
+│   └── logica.py               # Lógica de la app (une C1 + C2 + C3), sin nada visual
 └── resultados/                 # CSV y PNG para el reporte (c1_, c2_, c3_)
     ├── c1_kdtree.csv           # Tabla del experimento del árbol KD
     ├── c1_kdtree_tiempos.png   # Gráfica KD vs exhaustiva
@@ -278,6 +281,8 @@ Todo se corre **desde la raíz del repo**:
 |---|---|
 | Descargar el grafo (solo si no existe `data/monterrey.graphml`) | `python comun/grafo.py` |
 | Experimento del árbol KD | `python -m componente1_kdtree.experimento` |
+| Experimento del servicio de emergencias | `python -m componente3_emergencias.experimento` |
+| **Aplicación (interfaz)** | `streamlit run interfaz/app.py` |
 | Experimento de los algoritmos de búsqueda (~3 min) | `python -m componente2_rutas.experimento` |
 | Prueba rápida de `planear_ruta` (Tec → Macroplaza) | `python -m componente2_rutas.planeador` |
 
