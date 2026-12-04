@@ -1,8 +1,8 @@
 Centros de salud: 41 (18 hospitales, 23 clínicas)
-Tiempo para generar Voronoi: 59.8 ms
+Tiempo para generar Voronoi: 51.5 ms
 Ubicaciones probadas: 15
 Ubicaciones con ruta encontrada: 15
-Tiempo promedio por consulta (región + ruta): 0.36 ms
+Tiempo promedio por consulta (región + ruta): 1.24 ms
 Distancia promedio de la ruta: 1448 m
 El hospital de Voronoi también fue el más cercano por calle en 12 de 15 ubicaciones
 Cuando no coincidió, la ruta fue en promedio 878 m más larga que la del hospital más cercano por calle
