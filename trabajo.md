@@ -2,7 +2,7 @@
 
 > **Este archivo es la fuente única de verdad del proyecto.** Aquí está todo el contexto, los acuerdos, la división del trabajo y el avance de cada integrante. Si avanzas en algo, **actualízalo aquí**.
 
-**Última actualización:** 2026-12-01 · Lepe (Componente 2 terminado salvo el reporte: experimento corrido, A* elegido, `planear_ruta` lista)
+**Última actualización:** 2026-12-03 · Nicole (Componente 3 corrido con el mapa real: 41 centros de salud, resultados en `resultados/c3_*`. Los tres componentes ya funcionan conectados)
 
 ---
 
@@ -110,7 +110,7 @@ Dada una ubicación, trazar la ruta al hospital más cercano. Un **diagrama de V
 | Algoritmo por defecto del planeador | **A\*** (óptimo en las 15 parejas y 1.7–2.9× más rápido que UCS; ver notas del Componente 2) |
 | Rangos de distancia de las parejas (C2) | Distancia en **línea recta** entre los dos vértices; parejas al azar con semilla 2026 y con ruta posible |
 | Plan B si el grafo es muy pesado | Bajar `dist` a 3500 |
-| Plan B si hay demasiados hospitales | Usar solo `amenity=hospital` (sin `clinic`) |
+| Centros de salud (Voronoi) | **41**: 18 hospitales y 23 clínicas (`data/hospitales.csv`). Se usan todos; si se quisiera solo hospitales: `SOLO_HOSPITALES = True` en `componente3_emergencias/experimento.py` |
 
 ---
 
@@ -124,7 +124,7 @@ Estas son las funciones que un componente le entrega a otro. **Si cambias una fi
 | `vertice_mas_cercano(lat, lon)` | `componente1_kdtree/buscador.py` | Latitud y longitud | ID del vértice (`int`) | ✅ Lista |
 | `planear_ruta(origen, destino)` | `componente2_rutas/planeador.py` | IDs de vértices | Lista de IDs de vértices de la ruta (o `None` si no hay ruta). Usa A* | ✅ Lista |
 | `planear_ruta_detallada(origen, destino, algoritmo=None)` | `componente2_rutas/planeador.py` | IDs de vértices y, opcional, otro algoritmo (`bfs`, `ucs`, ...) | `Resultado` con `.camino`, `.distancia_m`, `.nodos_expandidos`, `.tiempo_s`, `.estado` | ✅ Lista (útil para la interfaz) |
-| `ServicioEmergencias(grafo, vertice_mas_cercano, planear_ruta, centros=None)` | `componente3_emergencias/emergencias.py` | Grafo y las dos funciones de arriba | Objeto con `.regiones`, `.region_de(lat, lon)`, `.ruta_al_hospital(lat, lon)`, `.regiones_geojson()` | ✅ Código listo, falta probar con el mapa real |
+| `ServicioEmergencias(grafo, vertice_mas_cercano, planear_ruta, centros=None)` | `componente3_emergencias/emergencias.py` | Grafo y las dos funciones de arriba | Objeto con `.regiones`, `.region_de(lat, lon)`, `.ruta_al_hospital(lat, lon)`, `.regiones_geojson()` | ✅ Probado con el mapa real (`componente3_emergencias/experimento.py`) |
 
 Ejemplo de uso (desde la raíz del repo):
 
@@ -146,8 +146,8 @@ nodo = vertice_mas_cercano(25.6514, -100.2895)
 - [x] ~~Dividir el trabajo~~
 - [x] ~~Crear el repositorio y la estructura de carpetas~~
 - [x] ~~Elegir la ciudad (Monterrey)~~
-- [ ] Subir el grafo, `comun/` y el Componente 1 al repo (`git push`, lo hace Nicole)
-- [ ] Revisar juntos que las tres partes funcionen conectadas
+- [x] ~~Subir el grafo, `comun/` y el Componente 1 al repo (PR #2)~~
+- [x] ~~Revisar que las tres partes funcionen conectadas (el experimento del Componente 3 usa C1 + C2 + C3)~~
 - [ ] Cada quien escribe sus conclusiones personales
 
 ### 🟣 Nicole: preparación del mapa, Componente 1 (Árbol KD) e interfaz
@@ -198,10 +198,10 @@ Interfaz (puntos extra)
 - [x] ~~Generar la partición de Voronoi (implementación propia recortando el mapa con mediatrices)~~
 - [x] ~~Función que recibe una ubicación, identifica su región y traza la ruta al hospital (`ServicioEmergencias.ruta_al_hospital`)~~
 - [x] ~~Exportar las regiones para la interfaz (`regiones_geojson()`)~~
-- [ ] Conectar con `vertice_mas_cercano` (ya disponible) y probar con el mapa real de Monterrey
-- [ ] Conectar con `planear_ruta` cuando Lepe la tenga
-- [ ] Revisar cuántos hospitales salen en la zona (si son demasiados, usar solo `hospital`)
-- [ ] Probar con varias ubicaciones y guardar resultados en `resultados/c3_...`
+- [x] ~~Conectar con `vertice_mas_cercano` y `planear_ruta` (`componente3_emergencias/experimento.py`, lo hizo Nicole; no modifica `emergencias.py`)~~
+- [x] ~~Correr `python -m componente3_emergencias.experimento` (hospitales guardados en `data/hospitales.csv`)~~
+- [x] ~~Revisar cuántos hospitales salen en la zona: 41 (18 hospitales y 23 clínicas); el mapa se lee bien, así que se usan todos~~
+- [x] ~~Guardar los resultados: `resultados/c3_emergencias.csv`, `c3_resumen.txt` y el mapa `c3_voronoi_rutas.png`~~
 - [ ] Escribir en el reporte: "Resultados de la evaluación del sistema de emergencias"
 - [ ] Juntar las secciones de los tres en el PDF final
 - [ ] Grabar y editar el video con la interfaz terminada
@@ -226,7 +226,8 @@ Secciones de los tres                ──►  Tania arma el PDF
 ├── trabajo.md                  # ESTE archivo: contexto y avance (actualizarlo siempre)
 ├── requirements.txt
 ├── data/
-│   └── monterrey.graphml       # Grafo compartido (no volver a descargar)
+│   ├── monterrey.graphml       # Grafo compartido (no volver a descargar)
+│   └── hospitales.csv          # 41 centros de salud descargados de OpenStreetMap
 ├── comun/
 │   └── grafo.py                # descargar_grafo(), cargar_grafo()
 ├── componente1_kdtree/         # Nicole (terminado)
@@ -240,7 +241,8 @@ Secciones de los tres                ──►  Tania arma el PDF
 │   ├── planeador.py            # planear_ruta() con A*
 │   └── experimento.py          # 15 parejas × 7 algoritmos
 ├── componente3_emergencias/    # Tania
-│   └── emergencias.py          # Hospitales, Voronoi y ruta al hospital
+│   ├── emergencias.py          # Hospitales, Voronoi y ruta al hospital
+│   └── experimento.py          # Prueba con el mapa real: 15 ubicaciones, Voronoi vs. hospital más cercano por calle
 ├── interfaz/                   # Nicole (pendiente)
 └── resultados/                 # CSV y PNG para el reporte (c1_, c2_, c3_)
     ├── c1_kdtree.csv           # Tabla del experimento del árbol KD
@@ -250,7 +252,10 @@ Secciones de los tres                ──►  Tania arma el PDF
     ├── c2_resumen.csv          # Promedios por rango × algoritmo
     ├── c2_tiempos.png          # Tiempo promedio
     ├── c2_nodos_expandidos.png # Nodos expandidos promedio
-    └── c2_longitud_ruta.png    # Longitud de ruta vs la óptima
+    ├── c2_longitud_ruta.png    # Longitud de ruta vs la óptima
+    ├── c3_emergencias.csv      # 15 ubicaciones: hospital de Voronoi vs. más cercano por calle
+    ├── c3_resumen.txt          # Resumen del experimento del Componente 3
+    └── c3_voronoi_rutas.png    # Mapa con regiones de Voronoi, hospitales y rutas
 ```
 
 ---
@@ -332,3 +337,21 @@ Todo se corre **desde la raíz del repo**:
 
 - **Interpretación para el reporte:** solo UCS y A* garantizan la ruta más corta en metros, y así fue en las 15 parejas. BFS, IDDFS y Bidireccional minimizan el número de calles, no los metros, por eso dan rutas 2–18 % más largas. DFS encuentra rutas absurdas (de 15 a 134 km, cuando la óptima mide de 0.6 a 8.2 km) porque se va al fondo sin importar la dirección. IDDFS da la misma ruta que BFS pero es el más lento (hasta ~3 s) porque repite la búsqueda completa en cada nivel. Primero el mejor es el más rápido porque va directo hacia el destino, pero no es óptimo (hasta 31 % más largo). **A\* combina lo mejor:** la ruta óptima de UCS, expandiendo de 3.5 a 4.6 veces menos nodos gracias a la heurística, por eso se eligió como algoritmo por defecto.
 
+### Componente 3 (Servicio de emergencias)
+- **Cómo funciona:** `ServicioEmergencias` (Tania) toma los hospitales y clínicas de OpenStreetMap, construye las regiones de Voronoi recortando el rectángulo del mapa con la mediatriz entre cada par de hospitales, y le asigna a cada hospital su vértice con `vertice_mas_cercano` (C1). Para una ubicación, busca el hospital cuyo sitio está más cerca (eso define su región) y traza la ruta con `planear_ruta` (A*, C2).
+- **Experimento** (`componente3_emergencias/experimento.py`): 15 ubicaciones de prueba; para cada una se reporta el hospital de su región, la distancia en línea recta, la distancia de la ruta, el tiempo de la consulta y si ese hospital también es **el más cercano por calle** (se calcula la ruta con A* a todos los hospitales). Esta última comparación es útil para la discusión del reporte: Voronoi usa distancia en línea recta, pero las calles (sentidos, avenidas, ríos) pueden hacer que otro hospital quede más cerca manejando.
+- **Archivos:** `data/hospitales.csv` (hospitales descargados, para que todos usen los mismos), `resultados/c3_emergencias.csv`, `resultados/c3_resumen.txt`, `resultados/c3_voronoi_rutas.png`.
+- **Si el servidor de OpenStreetMap rechaza la conexión**, el script prueba solo con servidores alternos de Overpass. Solo se necesita internet la primera vez.
+- **Resultados oficiales** (computadora de Nicole):
+
+  | Medida | Valor |
+  |---|---|
+  | Centros de salud en la zona | 41 (18 hospitales, 23 clínicas) |
+  | Tiempo para generar Voronoi y ubicar los vértices de los hospitales | 59.8 ms |
+  | Ubicaciones probadas / con ruta | 15 / 15 |
+  | Tiempo promedio por consulta (región + ruta con A*) | **0.36 ms** |
+  | Distancia promedio de la ruta | 1,448 m |
+  | El hospital de Voronoi también fue el más cercano por calle | **12 de 15** ubicaciones |
+  | Cuando no coincidió, metros de más en promedio | 878 m |
+
+- **Interpretación para el reporte:** Voronoi asigna el hospital más cercano **en línea recta**, que en 12 de 15 casos (80 %) también fue el más cercano **manejando**. En los 3 casos que no coincidió, los sentidos de las calles y las avenidas obligan a rodear: por ejemplo, desde el Barrio Antiguo el centro de su región está a 725 m en línea recta, pero la ruta mide 3,560 m, mientras que otro centro de salud quedaba a 1,371 m por calle. Desde el Tec la región asigna la clínica Tec Medical Center (314 m en línea recta, 1,461 m por calle) y el hospital María Luisa quedaba 359 m más cerca manejando. Es una limitación natural de Voronoi con distancia euclidiana; una mejora sería un Voronoi sobre la red de calles (calcular la distancia por ruta a todos los hospitales, como hace la evaluación). Aun así, Voronoi responde casi al instante y acierta en la mayoría de los casos.

@@ -1,0 +1,16 @@
+ubicacion,lat,lon,hospital_voronoi,tipo,distancia_recta_m,distancia_ruta_m,vertices_ruta,tiempo_ms,hospital_mas_cercano_por_calle,distancia_mas_cercano_por_calle_m,coincide,metros_de_mas
+Tec campus Monterrey,25.6514,-100.2895,Clinica Tec Medical Center,clinic,314.4,1461.0,19,1.23,Maria Luisa,1101.7,False,359.3
+Parque Fundidora,25.6785,-100.284,Clinia 3 IMSS,hospital,1431.7,1311.6,13,0.1,Clinia 3 IMSS,1311.6,True,0.0
+Macroplaza,25.6695,-100.3095,Clinica #38,clinic,509.4,742.4,9,0.06,Clinica #38,742.4,True,0.0
+Barrio Antiguo,25.6665,-100.304,Clinic OSM 3786489007,clinic,724.9,3560.3,33,1.16,Salud Dignahey,1371.4,False,2188.9
+Paseo Santa Lucía,25.671,-100.2985,Hospital Gral zona #33,hospital,48.4,1813.6,21,0.22,Hospital Gral zona #33,1813.6,True,0.0
+Arena Monterrey,25.6805,-100.2875,Clinia 3 IMSS,hospital,1022.7,1513.1,13,0.07,Clinia 3 IMSS,1513.1,True,0.0
+Punto 7,25.6275,-100.2893,Clinic OSM 688720462,clinic,967.7,1197.5,19,0.2,Clinic OSM 688720462,1197.5,True,0.0
+Punto 8,25.6522,-100.2639,DOC,clinic,353.2,759.6,11,0.1,DOC,759.6,True,0.0
+Punto 9,25.6265,-100.3091,Centro de Salud Fomerrey XXI,clinic,627.3,1264.9,17,0.29,Centro de Salud Fomerrey XXI,1264.9,True,0.0
+Punto 10,25.6579,-100.2855,Maria Luisa,hospital,502.3,900.4,9,0.56,Maria Luisa,900.4,True,0.0
+Punto 12,25.666,-100.2705,Clinica 32,hospital,1081.1,1621.7,25,0.47,Clinica 4,1535.2,False,86.5
+Punto 14,25.6351,-100.2814,Clinic OSM 688720462,clinic,1498.4,2235.2,29,0.43,Clinic OSM 688720462,2235.2,True,0.0
+Punto 15,25.627,-100.267,C.S.U. San Angel,clinic,683.0,927.8,16,0.15,C.S.U. San Angel,927.8,True,0.0
+Punto 18,25.6332,-100.3071,Centro de Salud Fomerrey XXI,clinic,503.5,1301.5,18,0.24,Centro de Salud Fomerrey XXI,1301.5,True,0.0
+Punto 20,25.6707,-100.254,Clinica 4,hospital,722.7,1115.9,14,0.19,Clinica 4,1115.9,True,0.0

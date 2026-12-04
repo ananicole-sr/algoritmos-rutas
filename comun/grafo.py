@@ -9,7 +9,6 @@ NETWORK_TYPE = "drive"
 
 ARCHIVO = Path(__file__).resolve().parent.parent / "data" / "monterrey.graphml"
 
-
 def descargar_grafo():
     inicio = time.perf_counter()
     G = ox.graph_from_point(CENTRO, dist=DIST, network_type=NETWORK_TYPE)
@@ -18,7 +17,6 @@ def descargar_grafo():
     ox.save_graphml(G, ARCHIVO)
     tiempo = time.perf_counter() - inicio
     return G
-
 
 def cargar_grafo(proyectado=False):
     if not ARCHIVO.exists():
@@ -29,7 +27,6 @@ def cargar_grafo(proyectado=False):
     if proyectado:
         G = ox.project_graph(G)
     return G
-
 
 if __name__ == "__main__":
     G = descargar_grafo()
