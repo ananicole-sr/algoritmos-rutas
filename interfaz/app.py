@@ -1,18 +1,6 @@
-"""
-Planeador de rutas - Monterrey, zona Tec.
-
-Correr desde la raíz del repo:
-    streamlit run interfaz/app.py
-
-1. Se marca el origen y el destino haciendo clic en el mapa.
-2. Se elige el algoritmo y se calcula la ruta.
-3. Con el botón de hospital se traza la ruta al hospital de la zona (Voronoi) del origen.
-"""
-
 import sys
 from pathlib import Path
 
-# streamlit corre este archivo directo, así que agregamos la raíz del repo para los imports.
 RAIZ = Path(__file__).resolve().parent.parent
 if str(RAIZ) not in sys.path:
     sys.path.insert(0, str(RAIZ))
@@ -24,7 +12,6 @@ from streamlit_folium import st_folium
 from interfaz.logica import ALGORITMOS, Planeador
 
 CENTRO_MAPA = (25.6514, -100.2895)
-# Mapa base de OpenStreetMap: es gratis y no pide API key.
 MAPA_BASE = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 ATRIBUCION = "&copy; OpenStreetMap contributors"
 
@@ -144,7 +131,6 @@ def main():
     for clave in ("origen", "destino", "resultado", "ultimo_clic"):
         if clave not in estado:
             estado[clave] = None
-    # Después de marcar el origen, el siguiente clic marca el destino.
     if "siguiente_modo" in estado:
         estado["modo"] = estado.pop("siguiente_modo")
 

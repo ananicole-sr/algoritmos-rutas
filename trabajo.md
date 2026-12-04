@@ -246,7 +246,8 @@ Secciones de los tres                ──►  Tania arma el PDF
 │   └── experimento.py          # Prueba con el mapa real: 15 ubicaciones, Voronoi vs. hospital más cercano por calle
 ├── interfaz/                   # Nicole
 │   ├── app.py                  # Interfaz en Streamlit estilo Google Maps (origen, destino, algoritmo, hospital)
-│   └── logica.py               # Lógica de la app (une C1 + C2 + C3), sin nada visual
+│   └── logica.py               # Lógica de la app (une C1 
++ C2 + C3), sin nada visual
 └── resultados/                 # CSV y PNG para el reporte (c1_, c2_, c3_)
     ├── c1_kdtree.csv           # Tabla del experimento del árbol KD
     ├── c1_kdtree_tiempos.png   # Gráfica KD vs exhaustiva

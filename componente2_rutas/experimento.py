@@ -1,33 +1,3 @@
-"""
-Experimento del Componente 2: comparación de los 7 algoritmos de búsqueda.
-
-Lo que pide el profesor:
-  - 5 parejas de vértices a menos de 1000 m
-  - 5 parejas entre 1000 y 5000 m
-  - 5 parejas a más de 5000 m
-  - correr los 7 algoritmos en cada pareja y reportar tiempos.
-
-Cómo se hace:
-  1. Se eligen las parejas al azar (semilla fija, así siempre salen las mismas).
-     La distancia que define el rango es la distancia en LÍNEA RECTA entre los dos
-     vértices. Solo se aceptan parejas con ruta posible (respetando los sentidos).
-  2. Cada algoritmo se corre REPETICIONES veces por pareja y se promedia el tiempo
-     (perf_counter). Si se pasa del tiempo límite, no se repite.
-  3. Para cada corrida se guarda: tiempo, metros de la ruta, número de calles,
-     nodos expandidos, y qué tanto más larga es la ruta que la óptima (la de UCS).
-
-Salidas en resultados/:
-  c2_parejas.csv            las 15 parejas
-  c2_resultados.csv         una fila por (pareja, algoritmo)
-  c2_resumen.csv            promedios por (rango, algoritmo)
-  c2_tiempos.png            tiempo promedio
-  c2_nodos_expandidos.png   nodos expandidos promedio
-  c2_longitud_ruta.png      longitud de la ruta comparada con la óptima
-
-Correr desde la raíz del repo:
-    python -m componente2_rutas.experimento
-"""
-
 import csv
 import random
 import statistics
@@ -58,11 +28,7 @@ ALGORITMOS = [bfs, dfs, ucs, iddfs, bidireccional, primero_el_mejor, a_estrella]
 CARPETA = Path(__file__).resolve().parent.parent / "resultados"
 
 
-# ---------------------------------------------------------------------------
-#   1. Selección de parejas
-# ---------------------------------------------------------------------------
 def elegir_parejas(grafo):
-    """Toma parejas al azar y las acomoda en su rango hasta tener 5 en cada uno."""
     rng = random.Random(SEMILLA)
     vertices = sorted(grafo.coords)
     parejas = {nombre: [] for nombre, _, _ in RANGOS}
@@ -73,7 +39,6 @@ def elegir_parejas(grafo):
         nombre = next(n for n, minimo, maximo in RANGOS if minimo <= d < maximo)
         if len(parejas[nombre]) >= PAREJAS_POR_RANGO:
             continue
-        # Debe existir ruta (algunas esquinas solo tienen calles de entrada o de salida).
         if not a_estrella(grafo, origen, destino).encontrado:
             continue
         parejas[nombre].append((origen, destino, d))
@@ -81,17 +46,13 @@ def elegir_parejas(grafo):
     return parejas
 
 
-# ---------------------------------------------------------------------------
-#   2. Corridas
-# ---------------------------------------------------------------------------
 def correr(grafo, algoritmo, origen, destino):
-    """Corre el algoritmo REPETICIONES veces y regresa el último Resultado con el tiempo promedio."""
     tiempos = []
     for _ in range(REPETICIONES):
         r = algoritmo(grafo, origen, destino, limite_s=LIMITE_S)
         tiempos.append(r.tiempo_s)
         if not r.encontrado:
-            break  # si se agotó el tiempo no tiene caso repetir
+            break
     r.tiempo_s = statistics.mean(tiempos)
     return r
 
@@ -126,9 +87,6 @@ def correr_experimento(grafo, parejas):
     return filas
 
 
-# ---------------------------------------------------------------------------
-#   3. Resumen por rango
-# ---------------------------------------------------------------------------
 def resumir(filas):
     resumen = []
     for rango, _, _ in RANGOS:
@@ -155,9 +113,6 @@ def guardar_csv(ruta, filas):
         escritor.writerows(filas)
 
 
-# ---------------------------------------------------------------------------
-#   4. Gráficas
-# ---------------------------------------------------------------------------
 AZUL = "#257de0"
 TEXTO = "#1f1f1f"
 TEXTO_2 = "#6b6b6b"
@@ -165,11 +120,6 @@ REJILLA = "#e6e6e6"
 
 
 def grafica(resumen, campo, titulo, etiqueta_x, archivo, formato, base=None):
-    """
-    Una gráfica con 3 paneles (uno por rango). Barras horizontales, un solo color:
-    el nombre del algoritmo está en el eje, así que el color no tiene que identificarlo.
-    Escala logarítmica porque entre algoritmos hay diferencias de cientos de veces.
-    """
     nombres = [a.nombre for a in ALGORITMOS]
     fig, ejes = plt.subplots(1, len(RANGOS), figsize=(13, 4.2), sharex=True, sharey=True)
 
@@ -183,7 +133,7 @@ def grafica(resumen, campo, titulo, etiqueta_x, archivo, formato, base=None):
         izquierda = base if base is not None else 0
         eje.barh(y, [v - izquierda for v in valores], left=izquierda, height=0.55, color=AZUL)
         for yi, v in zip(y, valores):
-            if v == v:  # no es NaN
+            if v == v:
                 eje.text(v * 1.12, yi, formato(v), va="center", ha="left", fontsize=8.5, color=TEXTO)
 
         eje.set_xscale("log")
@@ -198,7 +148,6 @@ def grafica(resumen, campo, titulo, etiqueta_x, archivo, formato, base=None):
         eje.tick_params(colors=TEXTO_2, length=0, labelsize=9)
         eje.set_xlabel(etiqueta_x, color=TEXTO_2, fontsize=9)
 
-    # Margen a la derecha para que quepan las etiquetas.
     x0, x1 = ejes[0].get_xlim()
     ejes[0].set_xlim(base if base is not None else x0, x1 * 6)
 
@@ -224,7 +173,6 @@ def graficar(resumen):
             lambda v: "óptima" if v <= 1.0005 else f"{v:.2f}×", base=1)
 
 
-# ---------------------------------------------------------------------------
 def main():
     CARPETA.mkdir(exist_ok=True)
     grafo = obtener_grafo()

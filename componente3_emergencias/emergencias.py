@@ -1,5 +1,3 @@
-"""Servicio de emergencias para el grafo compartido del proyecto."""
-
 from dataclasses import dataclass
 from math import isfinite
 
@@ -32,7 +30,6 @@ class ResultadoEmergencia:
 
 
 def _recortar(poligono, sitio, otro):
-    """Recorta el polígono por la mediatriz entre dos centros."""
     dx = otro[0] - sitio[0]
     dy = otro[1] - sitio[1]
     mx = sitio[0] + dx / 2
@@ -44,7 +41,6 @@ def _recortar(poligono, sitio, otro):
     for actual in poligono:
         valor_actual = dx * (actual[0] - mx) + dy * (actual[1] - my)
 
-        # Si el lado cruza la mediatriz, guardamos el punto de cruce.
         cruza_mediatriz = (
             valor_anterior < 0 < valor_actual or valor_actual < 0 < valor_anterior
         )
@@ -62,7 +58,6 @@ def _recortar(poligono, sitio, otro):
 
 
 def construir_celdas(sitios, limites):
-    """Empieza con el rectángulo del mapa y lo recorta para cada centro."""
     oeste, sur, este, norte = limites
     if oeste >= este or sur >= norte:
         raise ValueError("Los límites del mapa deben encerrar un área.")
@@ -91,7 +86,6 @@ def _descargar_centros(poligono, crs_metrico):
     ).sort_index()
     validos = lugares.geometry.notna() & ~lugares.geometry.is_empty
     lugares = lugares.loc[validos]
-    # Algunos hospitales vienen como edificios completos. Tomamos un punto interior.
     lugares_en_metros = lugares.to_crs(crs_metrico)
     puntos = lugares_en_metros.geometry.representative_point().to_crs("EPSG:4326")
     centros = []
@@ -116,7 +110,6 @@ class ServicioEmergencias:
         self._vertice_mas_cercano = vertice_mas_cercano
         self._planear_ruta = planear_ruta
 
-        # Para calcular distancias, las coordenadas del mapa deben estar en metros.
         xs = []
         ys = []
         for _, datos in grafo.nodes(data=True):
@@ -165,7 +158,6 @@ class ServicioEmergencias:
         self.regiones = tuple(regiones)
 
     def region_de(self, lat: float, lon: float) -> Region:
-        """Identifica la celda aplicando el mismo criterio geométrico del diagrama."""
         lat_valida = isfinite(lat) and -90 <= lat <= 90
         lon_valida = isfinite(lon) and -180 <= lon <= 180
         if not (lat_valida and lon_valida):
@@ -174,7 +166,6 @@ class ServicioEmergencias:
         oeste, sur, este, norte = self._limites
         if not (oeste <= x <= este and sur <= y <= norte):
             raise ValueError("La ubicación está fuera del área del mapa.")
-        # El centro más cercano define la región. En un empate queda el primero.
         region_elegida = self.regiones[0]
         menor_distancia = float("inf")
         for region in self.regiones:
@@ -197,7 +188,6 @@ class ServicioEmergencias:
         return ResultadoEmergencia(region.centro, origen, destino, ruta)
 
     def regiones_geojson(self) -> dict:
-        """Devuelve las celdas recortadas con coordenadas [longitud, latitud]."""
         elementos = []
         for region in self.regiones:
             anillo = [list(self._a_gps.transform(*punto)) for punto in region.poligono]

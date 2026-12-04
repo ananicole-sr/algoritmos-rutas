@@ -1,32 +1,3 @@
-"""
-Experimento del Componente 3: servicio de emergencias con el mapa real de Monterrey.
-
-Conecta los tres componentes:
-  - Componente 1: vertice_mas_cercano(lat, lon)  -> vértice de cada hospital y de cada ubicación
-  - Componente 2: planear_ruta(origen, destino)  -> ruta con A* (algoritmo por defecto)
-  - Componente 3: ServicioEmergencias            -> regiones de Voronoi y hospital de cada ubicación
-
-Pasos:
-  1. Obtiene los hospitales y clínicas de la zona (la primera vez los descarga de
-     OpenStreetMap y los guarda en data/hospitales.csv; después los lee de ahí).
-  2. Genera la partición de Voronoi (una región por hospital).
-  3. Para 15 ubicaciones de prueba: identifica su región, traza la ruta al hospital
-     de esa región y mide tiempos.
-  4. Evaluación extra: calcula la ruta a TODOS los hospitales para ver si el hospital
-     de la región de Voronoi (el más cercano en línea recta) también es el más
-     cercano por calle.
-  5. Guarda tabla y mapa en resultados/.
-
-Correr desde la raíz del repo:
-    python -m componente3_emergencias.experimento
-
-Resultados:
-    data/hospitales.csv
-    resultados/c3_emergencias.csv
-    resultados/c3_resumen.txt
-    resultados/c3_voronoi_rutas.png
-"""
-
 import csv
 import math
 import time
@@ -34,7 +5,7 @@ from pathlib import Path
 
 import matplotlib
 
-matplotlib.use("Agg")  # solo guarda la imagen, no abre ventana
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Polygon as PoligonoMPL
@@ -49,10 +20,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 ARCHIVO_CENTROS = RAIZ / "data" / "hospitales.csv"
 CARPETA_RESULTADOS = RAIZ / "resultados"
 
-# Plan B acordado: si salen demasiados centros (más de ~20), usar solo hospitales.
 SOLO_HOSPITALES = False
 
-# Ubicaciones de prueba (mismas zonas que el Componente 1, coordenadas aproximadas).
 UBICACIONES = [
     ("Tec campus Monterrey", 25.6514, -100.2895),
     ("Parque Fundidora", 25.6785, -100.2840),
@@ -72,9 +41,6 @@ UBICACIONES = [
 ]
 
 
-# ---------------------------------------------------------------------------
-#   1. Hospitales
-# ---------------------------------------------------------------------------
 def guardar_centros(centros):
     with open(ARCHIVO_CENTROS, "w", newline="", encoding="utf-8") as archivo:
         escritor = csv.writer(archivo)
@@ -89,8 +55,6 @@ def leer_centros():
                 for f in csv.DictReader(archivo)]
 
 
-# Servidores de Overpass (la API de OpenStreetMap que usa OSMnx). Si el principal
-# rechaza la conexión o está saturado, se intenta con los siguientes.
 SERVIDORES_OVERPASS = [
     "https://overpass-api.de/api",
     "https://overpass.kumi.systems/api",
@@ -105,12 +69,11 @@ def descargar_con_servidores_alternos(G):
     ultimo_error = None
     for servidor in SERVIDORES_OVERPASS:
         ox.settings.overpass_url = servidor
-        # El límite de velocidad consulta /status, que no todos los servidores tienen.
         ox.settings.overpass_rate_limit = servidor == SERVIDORES_OVERPASS[0]
         try:
             print(f"  Probando {servidor} ...")
             return ServicioEmergencias(G, vertice_mas_cercano, planear_ruta)
-        except Exception as error:  # conexión rechazada, servidor saturado, etc.
+        except Exception as error:
             print(f"  No se pudo ({type(error).__name__}). Intentando con otro servidor.")
             ultimo_error = error
     raise RuntimeError(
@@ -120,7 +83,6 @@ def descargar_con_servidores_alternos(G):
 
 
 def crear_servicio(G):
-    """Crea el servicio de emergencias. Descarga los hospitales solo la primera vez."""
     if ARCHIVO_CENTROS.exists():
         centros = leer_centros()
         print(f"Hospitales leídos de {ARCHIVO_CENTROS.name}")
@@ -134,18 +96,14 @@ def crear_servicio(G):
     if SOLO_HOSPITALES:
         centros = [c for c in centros if c.tipo == "hospital"]
 
-    obtener_buscador()  # construye el árbol KD antes, para no contarlo en el tiempo de Voronoi
+    obtener_buscador()
     inicio = time.perf_counter()
     servicio = ServicioEmergencias(G, vertice_mas_cercano, planear_ruta, centros=centros)
     tiempo = time.perf_counter() - inicio
     return servicio, tiempo
 
 
-# ---------------------------------------------------------------------------
-#   2. Evaluación
-# ---------------------------------------------------------------------------
 def distancia_recta_m(lat1, lon1, lat2, lon2):
-    """Distancia en línea recta (haversine), solo para reportar."""
     r = 6_371_009
     p1, p2 = math.radians(lat1), math.radians(lat2)
     dp, dl = p2 - p1, math.radians(lon2 - lon1)
@@ -159,7 +117,6 @@ def evaluar(servicio):
     rutas = []
 
     for nombre, lat, lon in UBICACIONES:
-        # Lo que hace la aplicación: región de Voronoi -> hospital -> ruta.
         inicio = time.perf_counter()
         resultado = servicio.ruta_al_hospital(lat, lon)
         tiempo_ms = (time.perf_counter() - inicio) * 1000
@@ -168,7 +125,6 @@ def evaluar(servicio):
         hay_ruta = len(resultado.ruta) > 0
         dist_ruta = grafo_rutas.longitud_camino(list(resultado.ruta)) if hay_ruta else float("nan")
 
-        # Evaluación: ¿cuál hospital está realmente más cerca por calle?
         mejor_nombre, mejor_dist = None, float("inf")
         for region in servicio.regiones:
             r = planear_ruta_detallada(resultado.origen, region.vertice)
@@ -195,37 +151,29 @@ def evaluar(servicio):
     return filas, rutas
 
 
-# ---------------------------------------------------------------------------
-#   3. Mapa
-# ---------------------------------------------------------------------------
 def dibujar_mapa(G, servicio, rutas, archivo):
     fig, ax = plt.subplots(figsize=(11, 11))
     colores = plt.get_cmap("tab20")
 
-    # Regiones de Voronoi
     for i, region in enumerate(servicio.regiones_geojson()["features"]):
         anillo = region["geometry"]["coordinates"][0]
         ax.add_patch(PoligonoMPL(anillo, closed=True, facecolor=colores(i % 20),
                                  alpha=0.25, edgecolor="black", linewidth=0.8))
 
-    # Calles
     segmentos = [((G.nodes[u]["x"], G.nodes[u]["y"]), (G.nodes[v]["x"], G.nodes[v]["y"]))
                  for u, v in G.edges()]
     ax.add_collection(LineCollection(segmentos, colors="#888888", linewidths=0.3, zorder=1))
 
-    # Rutas de prueba
     for nombre, lat, lon, resultado in rutas:
         if resultado.ruta:
             xs = [G.nodes[v]["x"] for v in resultado.ruta]
             ys = [G.nodes[v]["y"] for v in resultado.ruta]
             ax.plot(xs, ys, color="#d62728", linewidth=2, zorder=3)
-            # Tramos punteados: de la ubicación a su esquina y de la última esquina al hospital.
             c = resultado.centro
             ax.plot([lon, xs[0]], [lat, ys[0]], ":", color="#d62728", linewidth=1.2, zorder=3)
             ax.plot([xs[-1], c.lon], [ys[-1], c.lat], ":", color="#d62728", linewidth=1.2, zorder=3)
         ax.plot(lon, lat, "o", color="#1f77b4", markersize=6, zorder=4)
 
-    # Hospitales
     for region in servicio.regiones:
         c = region.centro
         marcador = "P" if c.tipo == "hospital" else "s"
@@ -250,9 +198,8 @@ def dibujar_mapa(G, servicio, rutas, archivo):
     plt.close(fig)
 
 
-# ---------------------------------------------------------------------------
 def main():
-    G = cargar_grafo()  # lat/lon, para dibujar y para el servicio
+    G = cargar_grafo()
     servicio, tiempo_voronoi = crear_servicio(G)
 
     hospitales = sum(1 for r in servicio.regiones if r.centro.tipo == "hospital")
