@@ -2,7 +2,7 @@
 
 > **Este archivo es la fuente única de verdad del proyecto.** Aquí está todo el contexto, los acuerdos, la división del trabajo y el avance de cada integrante. Si avanzas en algo, **actualízalo aquí**.
 
-**Última actualización:** 2026-12-04 · Nicole (Interfaz cambiada a un planeador estilo Google Maps: `interfaz/app.py` + `interfaz/logica.py`, falta probarla)
+**Última actualización:** 2026-12-04 · Lepe (Componente 2: BFS, DFS, UCS, IDDFS, Primero el mejor y A* ahora usan SimpleAI; Bidireccional sigue siendo propia. Experimento vuelto a correr)
 
 ---
 
@@ -106,7 +106,7 @@ Dada una ubicación, trazar la ruta al hospital más cercano. Un **diagrama de V
 | Proyección | `ox.project_graph` → UTM zona 14N (metros) |
 | Árbol KD | Implementación propia según la presentación *Árboles KD* (no se usa scipy) |
 | Medición de tiempos | `time.perf_counter()`, promediando repeticiones |
-| Algoritmos de búsqueda (C2) | Implementación propia según las presentaciones *Búsqueda de caminos en un grafo*, *El camino más corto en un grafo* y *Búsqueda no informada e informada* (no se usa SimpleAI). Peso de arista = `length` en metros; heurística = distancia en línea recta (haversine); tiempo límite por defecto 30 s |
+| Algoritmos de búsqueda (C2) | **SimpleAI** (`breadth_first`, `depth_first`, `uniform_cost`, `limited_depth_first`, `greedy`, `astar`, todos con `graph_search=True`) con un `SearchProblem` propio (`ProblemaRuta` en `base.py`), como el `eight_puzzle_solver.py` de clase. La búsqueda bidireccional es implementación propia porque SimpleAI no la incluye. Peso de arista = `length` en metros; heurística = distancia en línea recta (haversine); tiempo límite por defecto 30 s |
 | Algoritmo por defecto del planeador | **A\*** (óptimo en las 15 parejas y 1.7–2.9× más rápido que UCS; ver notas del Componente 2) |
 | Rangos de distancia de las parejas (C2) | Distancia en **línea recta** entre los dos vértices; parejas al azar con semilla 2026 y con ruta posible |
 | Plan B si el grafo es muy pesado | Bajar `dist` a 3500 |
@@ -326,22 +326,23 @@ Todo se corre **desde la raíz del repo**:
 
 ### Componente 2 (Planeador de rutas)
 - **Grafo:** dirigido (se respetan los sentidos de las calles). Peso de cada arista = `length` en metros; si hay varias calles entre dos esquinas se usa la más corta. Se guarda como listas de adyacencia `{vértice: [(vecino, metros), ...]}`, como el `WeightedGraph` de clase.
-- **Implementación:** propia, siguiendo las presentaciones (`frontier`, `explored_set`, `parents`). BFS = cola FIFO; DFS = pila LIFO; UCS = cola de prioridad por costo acumulado (explorado al salir de la frontera); IDDFS = DFS limitada con límite 0, 1, 2, …; Bidireccional = dos BFS (hacia adelante desde el origen y hacia atrás desde el destino) que se detienen al cruzarse; Primero el mejor = prioridad h(n); A* = prioridad g(n) + h(n).
+- **Implementación:** con **SimpleAI**. `ProblemaRuta(SearchProblem)` en `base.py` define estado = esquina, `actions` = esquinas vecinas (calles que salen), `result` = la esquina vecina, `cost` = metros de la calle, `heuristic` = línea recta al destino, `is_goal` = ¿es el destino?. BFS = `breadth_first`; DFS = `depth_first`; UCS = `uniform_cost`; IDDFS = `limited_depth_first` con límite 0, 1, 2, … (mismo ciclo que `iterative_limited_depth_first`, pero se detiene si ya no aparecen vértices nuevos, para no ciclarse cuando no hay ruta); Primero el mejor = `greedy`; A* = `astar`. Todos con `graph_search=True` (no repetir esquinas). **Bidireccional** = implementación propia (SimpleAI no la trae): dos BFS, hacia adelante desde el origen y hacia atrás desde el destino, que se detienen al cruzarse.
+- **Validación del cambio a SimpleAI:** BFS, DFS, UCS, Primero el mejor y A* dan exactamente las mismas rutas y los mismos nodos expandidos que la implementación propia anterior. IDDFS cambia: con `graph_search=True` SimpleAI no vuelve a meter una esquina que ya vio en esa iteración, aunque después la alcance por un camino con menos calles, así que ya no garantiza el camino con menos calles (rutas algo más largas que BFS), pero expande muchos menos nodos. Sin `graph_search` el número de caminos crece exponencialmente por los ciclos del mapa. SimpleAI es más lento (~10–25×) porque con `graph_search` revisa toda la frontera en cada sucesor, pero A* sigue tardando milisegundos.
 - **Heurística:** distancia en línea recta (haversine). Es admisible porque ninguna calle es más corta que la línea recta, por eso A* es óptimo.
-- **Medición:** cada algoritmo se corrió 5 veces por pareja (promedio con `perf_counter`), tiempo límite de 30 s (ninguno lo alcanzó). "Nodos expandidos" = vértices sacados de la frontera para generar sus sucesores. Validación: UCS y A* coincidieron con la distancia mínima en todas las pruebas.
+- **Medición:** cada algoritmo se corrió 5 veces por pareja (promedio con `perf_counter`), tiempo límite de 30 s (ninguno lo alcanzó; con SimpleAI, IDDFS solo puede alcanzarlo cuando NO hay ruta, porque tiene que subir el límite hasta recorrer todo lo alcanzable). "Nodos expandidos" = vértices sacados de la frontera (se cuentan en `is_goal`, que SimpleAI llama una vez por cada nodo que saca). Validación: UCS y A* coincidieron con la distancia mínima en todas las pruebas.
 - **Resultados oficiales** (computadora de Lepe, promedio de 5 parejas por rango, `resultados/c2_resumen.csv`):
 
   | Algoritmo | Tiempo < 1 km | Tiempo 1–5 km | Tiempo > 5 km | Expandidos > 5 km | Rutas óptimas | Ruta vs óptima |
   |---|---|---|---|---|---|---|
-  | BFS | 0.87 ms | 8.07 ms | 10.8 ms | 4,762 | 2/15 | 1.11–1.16× |
-  | DFS | 8.53 ms | 12.3 ms | 12.3 ms | 5,278 | 0/15 | 16–84× |
-  | UCS | 1.11 ms | 11.8 ms | 16.8 ms | 5,162 | **15/15** | 1× |
-  | IDDFS | 10.0 ms | 628 ms | 2,997 ms | 1,319,368 | 2/15 | 1.02–1.18× |
-  | Bidireccional | 0.30 ms | 1.57 ms | 5.28 ms | 2,391 | 2/15 | 1.11–1.17× |
-  | Primero el mejor | 0.22 ms | 0.53 ms | 0.81 ms | 130 | 1/15 | 1.07–1.31× |
-  | **A\*** | 0.65 ms | 4.04 ms | 8.94 ms | 1,472 | **15/15** | 1× |
+  | BFS | 2.84 ms | 55.0 ms | 68.3 ms | 4,762 | 2/15 | 1.11–1.16× |
+  | DFS | 149 ms | 309 ms | 341 ms | 5,278 | 0/15 | 16–84× |
+  | UCS | 4.66 ms | 126 ms | 155 ms | 5,162 | **15/15** | 1× |
+  | IDDFS | 18.7 ms | 560 ms | 2,641 ms | 292,477 | 1/15 | 1.69–2.27× |
+  | Bidireccional | 0.07 ms | 0.51 ms | 1.74 ms | 2,391 | 2/15 | 1.11–1.17× |
+  | Primero el mejor | 0.39 ms | 2.15 ms | 3.27 ms | 130 | 1/15 | 1.08–1.31× |
+  | **A\*** | 1.51 ms | 24.6 ms | 82.5 ms | 1,472 | **15/15** | 1× |
 
-- **Interpretación para el reporte:** solo UCS y A* garantizan la ruta más corta en metros, y así fue en las 15 parejas. BFS, IDDFS y Bidireccional minimizan el número de calles, no los metros, por eso dan rutas 2–18 % más largas. DFS encuentra rutas absurdas (de 15 a 134 km, cuando la óptima mide de 0.6 a 8.2 km) porque se va al fondo sin importar la dirección. IDDFS da la misma ruta que BFS pero es el más lento (hasta ~3 s) porque repite la búsqueda completa en cada nivel. Primero el mejor es el más rápido porque va directo hacia el destino, pero no es óptimo (hasta 31 % más largo). **A\* combina lo mejor:** la ruta óptima de UCS, expandiendo de 3.5 a 4.6 veces menos nodos gracias a la heurística, por eso se eligió como algoritmo por defecto.
+- **Interpretación para el reporte:** solo UCS y A* garantizan la ruta más corta en metros, y así fue en las 15 parejas. BFS y Bidireccional minimizan el número de calles, no los metros, por eso dan rutas 11–17 % más largas. DFS encuentra rutas absurdas (de 15 a 134 km, cuando la óptima mide de 0.6 a 8.2 km) porque se va al fondo sin importar la dirección. IDDFS es el más lento (hasta ~2.6 s en promedio) porque repite la búsqueda completa en cada nivel; además, con `graph_search=True` de SimpleAI ya no garantiza el camino con menos calles y sus rutas salen 1.7–2.3 veces la óptima. Primero el mejor expande muy pocos nodos porque va directo hacia el destino, pero no es óptimo (hasta 31 % más largo). Bidireccional (implementación propia) es la más rápida porque no tiene el costo extra de SimpleAI y expande dos "círculos" chicos en lugar de uno grande. **A\* combina lo mejor:** la ruta óptima de UCS, expandiendo de 3.5 a 4.6 veces menos nodos y siendo de 1.9 a 5.1 veces más rápido gracias a la heurística, por eso se eligió como algoritmo por defecto.
 
 ### Componente 3 (Servicio de emergencias)
 - **Cómo funciona:** `ServicioEmergencias` (Tania) toma los hospitales y clínicas de OpenStreetMap, construye las regiones de Voronoi recortando el rectángulo del mapa con la mediatriz entre cada par de hospitales, y le asigna a cada hospital su vértice con `vertice_mas_cercano` (C1). Para una ubicación, busca el hospital cuyo sitio está más cerca (eso define su región) y traza la ruta con `planear_ruta` (A*, C2).

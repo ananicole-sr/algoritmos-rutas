@@ -1,123 +1,48 @@
-import heapq
 from collections import deque
-from itertools import count
 
-from componente2_rutas.base import algoritmo_de_busqueda, reconstruir_camino
+from simpleai.search import breadth_first, depth_first, limited_depth_first, uniform_cost
+
+from componente2_rutas.base import ProblemaRuta, algoritmo_de_busqueda, camino_de, reconstruir_camino
 
 
 @algoritmo_de_busqueda("BFS")
 def bfs(grafo, origen, destino, contador):
-    frontier = deque([origen])
-    explored_set = {origen}
-    parents = {origen: None}
-
-    while frontier:
-        v_current = frontier.popleft()
-        contador.expandir()
-
-        if v_current == destino:
-            return reconstruir_camino(parents, destino)
-
-        for v, _ in grafo.sucesores[v_current]:
-            if v not in explored_set:
-                frontier.append(v)
-                explored_set.add(v)
-                parents[v] = v_current
-
-    return None
+    problema = ProblemaRuta(grafo, origen, destino, contador)
+    return camino_de(breadth_first(problema, graph_search=True))
 
 
 @algoritmo_de_busqueda("DFS")
 def dfs(grafo, origen, destino, contador):
-    frontier = [origen]
-    explored_set = {origen}
-    parents = {origen: None}
-
-    while frontier:
-        v_current = frontier.pop()
-        contador.expandir()
-
-        if v_current == destino:
-            return reconstruir_camino(parents, destino)
-
-        for v, _ in grafo.sucesores[v_current]:
-            if v not in explored_set:
-                frontier.append(v)
-                explored_set.add(v)
-                parents[v] = v_current
-
-    return None
+    problema = ProblemaRuta(grafo, origen, destino, contador)
+    return camino_de(depth_first(problema, graph_search=True))
 
 
 @algoritmo_de_busqueda("UCS")
 def ucs(grafo, origen, destino, contador):
-    desempate = count()
-    frontier = [(0.0, next(desempate), origen)]
-    explored_set = set()
-    parents = {origen: None}
-    costos = {origen: 0.0}
-
-    while frontier:
-        c_current, _, v_current = heapq.heappop(frontier)
-
-        if v_current in explored_set:
-            continue
-        explored_set.add(v_current)
-        contador.expandir()
-
-        if v_current == destino:
-            return reconstruir_camino(parents, destino)
-
-        for v, metros in grafo.sucesores[v_current]:
-            c_new = c_current + metros
-            if v not in costos or c_new < costos[v]:
-                costos[v] = c_new
-                parents[v] = v_current
-                heapq.heappush(frontier, (c_new, next(desempate), v))
-
-    return None
-
-
-def _dfs_limitada(grafo, origen, destino, limite, contador):
-    frontier = [(origen, 0)]
-    profundidad = {origen: 0}
-    parents = {origen: None}
-
-    while frontier:
-        v_current, d = frontier.pop()
-        if d > profundidad[v_current]:
-            continue
-        contador.expandir()
-
-        if v_current == destino:
-            return reconstruir_camino(parents, destino), len(profundidad)
-
-        if d == limite:
-            continue
-
-        for v, _ in grafo.sucesores[v_current]:
-            if v not in profundidad or d + 1 < profundidad[v]:
-                profundidad[v] = d + 1
-                parents[v] = v_current
-                frontier.append((v, d + 1))
-
-    return None, len(profundidad)
+    problema = ProblemaRuta(grafo, origen, destino, contador)
+    return camino_de(uniform_cost(problema, graph_search=True))
 
 
 @algoritmo_de_busqueda("IDDFS")
 def iddfs(grafo, origen, destino, contador):
+    # Igual que iterative_limited_depth_first de SimpleAI, pero se detiene cuando ningún nodo
+    # quedó cortado por el límite: ya se recorrió todo lo alcanzable y no hay ruta
+    # (SimpleAI solo llama actions() en los nodos que están por debajo del límite).
+    problema = ProblemaRuta(grafo, origen, destino, contador)
     limite = 0
-    alcanzados_antes = 0
     while True:
-        camino, alcanzados = _dfs_limitada(grafo, origen, destino, limite, contador)
-        if camino:
-            return camino
-        if alcanzados == alcanzados_antes:
+        sacados_antes = contador.expandidos
+        expandidos_antes = problema.con_sucesores
+        nodo = limited_depth_first(problema, depth_limit=limite, graph_search=True)
+        if nodo:
+            return camino_de(nodo)
+        sacados = contador.expandidos - sacados_antes
+        if problema.con_sucesores - expandidos_antes == sacados:
             return None
-        alcanzados_antes = alcanzados
         limite += 1
 
 
+# SimpleAI no incluye búsqueda bidireccional, así que esta es implementación propia.
 @algoritmo_de_busqueda("Bidireccional")
 def bidireccional(grafo, origen, destino, contador):
     if origen == destino:

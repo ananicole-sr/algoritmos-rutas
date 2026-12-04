@@ -2,6 +2,8 @@ import math
 import time
 from dataclasses import dataclass, field
 
+from simpleai.search import SearchProblem
+
 from comun.grafo import cargar_grafo
 
 LIMITE_POR_DEFECTO = 30.0
@@ -68,6 +70,41 @@ def reconstruir_camino(parents, destino):
         v = parents[v]
     camino.reverse()
     return camino
+
+
+class ProblemaRuta(SearchProblem):
+    # Estado = una esquina (ID del vértice). Acción = la esquina vecina a la que se va.
+
+    def __init__(self, grafo, origen, destino, contador):
+        super().__init__(initial_state=origen)
+        self.grafo = grafo
+        self.destino = destino
+        self.contador = contador
+        self.con_sucesores = 0
+
+    def actions(self, state):
+        self.con_sucesores += 1
+        return [v for v, _ in self.grafo.sucesores[state]]
+
+    def result(self, state, action):
+        return action
+
+    def is_goal(self, state):
+        # SimpleAI llama is_goal cada vez que saca un nodo de la frontera: ahí se cuenta como expandido.
+        self.contador.expandir()
+        return state == self.destino
+
+    def cost(self, state, action, state2):
+        return self.grafo.peso(state, state2)
+
+    def heuristic(self, state):
+        return distancia_linea_recta(self.grafo, state, self.destino)
+
+
+def camino_de(nodo):
+    if nodo is None:
+        return None
+    return [estado for _, estado in nodo.path()]
 
 
 class TiempoAgotado(Exception):
