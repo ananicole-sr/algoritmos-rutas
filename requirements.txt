@@ -4,3 +4,7 @@ scipy
 numpy
 geopy
 matplotlib
+streamlit
+folium
+streamlit-folium
+pandas
