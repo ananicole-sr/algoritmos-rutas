@@ -1,18 +1,3 @@
-"""
-Experimento del Componente 1: árbol KD vs. búsqueda exhaustiva.
-
-  1. Construye el árbol KD con los vértices del grafo y mide el tiempo.
-  2. Busca el vértice más cercano a 20 coordenadas (lat, lon) con el árbol KD.
-  3. Repite con búsqueda exhaustiva y compara tiempos.
-
-Correr desde la raíz del repo:
-    python -m componente1_kdtree.experimento
-
-Resultados:
-    resultados/c1_kdtree.csv
-    resultados/c1_kdtree_tiempos.png
-"""
-
 import csv
 import time
 from pathlib import Path
@@ -22,9 +7,6 @@ import matplotlib.pyplot as plt
 from componente1_kdtree import kdtree
 from componente1_kdtree.buscador import BuscadorVertices
 
-# 20 ubicaciones dentro del mapa (radio de 4 km alrededor del Tec campus Monterrey).
-# Las primeras 6 son lugares conocidos (coordenadas aproximadas, se pueden afinar
-# con Google Maps); el resto son puntos fijos repartidos en el área del mapa.
 COORDENADAS = [
     ("Tec campus Monterrey", 25.6514, -100.2895),
     ("Parque Fundidora", 25.6785, -100.2840),
@@ -48,8 +30,6 @@ COORDENADAS = [
     ("Punto 20", 25.6707, -100.2540),
 ]
 
-# Cada búsqueda se repite varias veces y se promedia, porque una sola búsqueda en
-# el árbol tarda microsegundos y una sola medición sería muy ruidosa.
 REPETICIONES = 100
 REPETICIONES_CONSTRUCCION = 5
 
@@ -57,7 +37,6 @@ CARPETA_RESULTADOS = Path(__file__).resolve().parent.parent / "resultados"
 
 
 def medir(funcion, repeticiones):
-    """Tiempo promedio (segundos) de llamar funcion() `repeticiones` veces."""
     inicio = time.perf_counter()
     for _ in range(repeticiones):
         resultado = funcion()
@@ -68,13 +47,11 @@ def main():
     buscador = BuscadorVertices()
     puntos = buscador.puntos
 
-    # 1. Tiempo de construcción (promedio de varias construcciones).
     t_construccion, _ = medir(lambda: kdtree.construir_arbol(puntos), REPETICIONES_CONSTRUCCION)
     print(f"Vértices en el grafo: {len(puntos)}")
     print(f"Altura del árbol KD: {kdtree.altura(buscador.raiz)}")
     print(f"Tiempo de construcción del árbol KD: {t_construccion * 1000:.2f} ms\n")
 
-    # 2 y 3. Búsquedas con árbol KD y exhaustiva.
     filas = []
     for nombre, lat, lon in COORDENADAS:
         x, y = buscador.a_metros(lat, lon)
@@ -105,7 +82,6 @@ def main():
     print(f"Los dos métodos dieron el mismo vértice en todos los casos: "
           f"{all(f['mismo_resultado'] for f in filas)}")
 
-    # Guardar resultados para el reporte.
     CARPETA_RESULTADOS.mkdir(exist_ok=True)
     with open(CARPETA_RESULTADOS / "c1_kdtree.csv", "w", newline="", encoding="utf-8") as archivo:
         escritor = csv.DictWriter(archivo, fieldnames=filas[0].keys())

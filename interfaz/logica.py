@@ -1,12 +1,3 @@
-"""
-Lógica de la aplicación, sin nada de interfaz.
-
-Junta los tres componentes:
-  - C1: vertice_mas_cercano  -> convierte un clic (lat, lon) en una esquina del grafo
-  - C2: los 7 algoritmos     -> ruta entre origen y destino (A* por defecto)
-  - C3: ServicioEmergencias  -> zona de Voronoi y hospital más cercano
-"""
-
 import csv
 from pathlib import Path
 
@@ -18,12 +9,10 @@ from componente2_rutas.no_informados import bfs, bidireccional, dfs, iddfs, ucs
 from componente2_rutas.planeador import planear_ruta
 from componente3_emergencias.emergencias import CentroSalud, ServicioEmergencias
 
-# Tiempo máximo de espera en la app (DFS e IDDFS pueden tardar mucho en rutas largas).
 LIMITE_S = 10
 
 ARCHIVO_CENTROS = Path(__file__).resolve().parent.parent / "data" / "hospitales.csv"
 
-# En el orden en que aparecen en el menú. A* va primero porque es el de por defecto.
 ALGORITMOS = {
     "A*": a_estrella,
     "UCS": ucs,
@@ -45,7 +34,6 @@ class Planeador:
                        for f in csv.DictReader(archivo)]
         self.emergencias = ServicioEmergencias(self.G, vertice_mas_cercano, planear_ruta, centros=centros)
 
-        # Segundos para recorrer cada calle (la más rápida si hay varias entre dos esquinas).
         self.segundos = {}
         for u, v, datos in self.G.edges(data=True):
             t = float(datos.get("travel_time", 0))
@@ -56,7 +44,6 @@ class Planeador:
         return self.G.nodes[vertice]["y"], self.G.nodes[vertice]["x"]
 
     def calle(self, vertice):
-        """Nombre de alguna calle que sale de esa esquina (para mostrar 'cerca de ...')."""
         for _, _, datos in self.G.out_edges(vertice, data=True):
             nombre = datos.get("name")
             if isinstance(nombre, list):
@@ -66,7 +53,6 @@ class Planeador:
         return ""
 
     def punto(self, lat, lon):
-        """Ubica un clic en su esquina más cercana. ValueError si está fuera del mapa."""
         oeste, sur, este, norte = self.limites()
         if not (sur <= lat <= norte and oeste <= lon <= este):
             raise ValueError("Ese punto está fuera del mapa. Elige un lugar dentro de la zona marcada.")
@@ -90,7 +76,6 @@ class Planeador:
         }
 
     def ruta(self, origen, destino, nombre_algoritmo="A*"):
-        """Ruta entre dos puntos (los que regresa `punto`) con el algoritmo elegido."""
         if origen["vertice"] == destino["vertice"]:
             raise ValueError("El origen y el destino caen en la misma esquina.")
         resultado = ALGORITMOS[nombre_algoritmo](self.grafo, origen["vertice"], destino["vertice"],
@@ -102,14 +87,12 @@ class Planeador:
         return self._empaquetar(resultado)
 
     def hospital_mas_cercano(self, origen):
-        """Ruta (con A*) al hospital de la zona de Voronoi donde está el origen."""
         region = self.emergencias.region_de(origen["lat"], origen["lon"])
         resultado = a_estrella(self.grafo, origen["vertice"], region.vertice)
         if not resultado.encontrado:
             raise ValueError("No hay forma de llegar en coche al hospital de esta zona.")
         datos = self._empaquetar(resultado)
 
-        # ¿Otro centro queda más cerca manejando?
         alterno = None
         for otra in self.emergencias.regiones:
             if otra.vertice == region.vertice:
